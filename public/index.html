@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mana Telugu Chat</title>
+  <style>
+    body { margin:0; font-family:system-ui,sans-serif; background:#0f1117; color:#f3f4f6; display:flex; flex-direction:column; height:100vh; }
+    header { padding:10px 12px; background:#171a24; border-bottom:1px solid #262b3d; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+    .mode-btns { display:flex; gap:6px; align-items:center; }
+    .tab { padding:6px 10px; border-radius:8px; border:1px solid #2e354b; background:#1f2433; color:#cbd5e1; font-size:12px; }
+    .tab.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+    .group-box { display:none; gap:6px; padding:8px 12px; background:#141822; border-bottom:1px solid #262b3d; }
+    .group-box.show { display:flex; }
+    #messages { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+    .sys { align-self:center; font-size:12px; color:#94a3b8; background:#171a24; padding:5px 10px; border-radius:999px; }
+    .msg { max-width:78%; padding:10px 14px; border-radius:12px; word-break:break-word; }
+    .me { align-self:flex-end; background:#2563eb; color:#fff; }
+    .stranger { align-self:flex-start; background:#1f2433; color:#e5e7eb; }
+    .sticker-img { max-width:150px; border-radius:10px; display:block; }
+    .bar { display:flex; gap:8px; padding:8px 12px; background:#141822; border-top:1px solid #262b3d; overflow-x:auto; }
+    .chip { background:#1f2433; color:#fff; border:1px solid #30374f; border-radius:8px; padding:6px 10px; font-size:12px; white-space:nowrap; }
+    footer { display:flex; gap:8px; padding:10px 12px; background:#171a24; border-top:1px solid #262b3d; }
+    input { padding:9px 11px; border-radius:8px; border:1px solid #2e354b; background:#0f1117; color:#fff; font-size:14px; }
+    input[type="text"] { flex:1; }
+    button { padding:9px 13px; border-radius:8px; border:none; background:#2563eb; color:#fff; font-weight:600; }
+    .next-btn { background:#059669; padding:6px 10px; font-size:12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Mana Telugu Chat</strong>
+    <div class="mode-btns">
+      <button id="tabStranger" class="tab active" type="button">1-on-1 Stranger</button>
+      <button id="tabGroup" class="tab" type="button">Groups</button>
+      <button id="nextBtn" class="next-btn" type="button">Next</button>
+    </div>
+  </header>
+
+  <div id="groupBox" class="group-box">
+    <input id="roomInput" type="text" placeholder="Group name (e.g. TFI Gang)" value="Telugu Adda" />
+    <button id="joinGroupBtn" type="button">Join Group</button>
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="bar">
+    <button class="chip" type="button" onclick="sendSticker('NTR Mass 🔥', 'https://media.tenor.com/images/placeholder-ntr/tenor.gif')">NTR Mass</button>
+    <button class="chip" type="button" onclick="sendSticker('Allu Arjun 🔥', 'https://media.tenor.com/images/placeholder-aa/tenor.gif')">Allu Arjun</button>
+    <button class="chip" type="button" onclick="sendSticker('Chiru Meme 😂', 'https://media.tenor.com/images/placeholder-chiru/tenor.gif')">Chiru Meme</button>
+    <label class="chip">
+      + Upload Sticker
+      <input type="file" id="stickerFile" accept="image/*" hidden />
+    </label>
+  </div>
+
+  <footer>
+    <input type="text" id="msgInput" placeholder="Telugu lo type cheyandi..." />
+    <button id="sendBtn" type="button">Send</button>
+  </footer>
+
+  <script>
+    const clientId = Math.random().toString(36).slice(2);
+    const messagesEl = document.getElementById("messages");
+    const msgInput = document.getElementById("msgInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const stickerFile = document.getElementById("stickerFile");
+    const tabStranger = document.getElementById("tabStranger");
+    const tabGroup = document.getElementById("tabGroup");
+    const groupBox = document.getElementById("groupBox");
+    const roomInput = document.getElementById("roomInput");
+    const joinGroupBtn = document.getElementById("joinGroupBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    function addSys(text) {
+      const div = document.createElement("div");
+      div.className = "sys";
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function renderPayload(data, who) {
+      const div = document.createElement("div");
+      div.className = "msg " + who;
+      if (data.type === "sticker") {
+        const img = document.createElement("img");
+        img.src = data.src;
+        img.alt = data.label;
+        img.className = "sticker-img";
+        const cap = document.createElement("div");
+        cap.style.fontSize = "12px";
+        cap.style.marginTop = "4px";
+        cap.textContent = data.label;
+        div.appendChild(img);
+        div.appendChild(cap);
+      } else {
+        div.textContent = data.text;
+      }
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function sendAction(obj) {
+      await fetch("/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sender: clientId, ...obj })
+      });
+    }
+
+    tabStranger.addEventListener("click", () => {
+      tabStranger.classList.add("active");
+      tabGroup.classList.remove("active");
+      groupBox.classList.remove("show");
+      nextBtn.style.display = "inline-block";
+      messagesEl.innerHTML = "";
+      sendAction({ action: "setMode", mode: "stranger" });
+    });
+
+    tabGroup.addEventListener("click", () => {
+      tabGroup.classList.add("active");
+      tabStranger.classList.remove("active");
+      groupBox.classList.add("show");
+      nextBtn.style.display = "none";
+      messagesEl.innerHTML = "";
+      sendAction({ action: "setMode", mode: "group", room: roomInput.value || "Telugu Adda" });
+    });
+
+    joinGroupBtn.addEventListener("click", () => {
+      messagesEl.innerHTML = "";
+      sendAction({ action: "setMode", mode: "group", room: roomInput.value || "Telugu Adda" });
+    });
+
+    nextBtn.addEventListener("click", () => {
+      messagesEl.innerHTML = "";
+      sendAction({ action: "next" });
+    });
+
+    function sendText() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+      const payload = { type: "text", text };
+      renderPayload(payload, "me");
+      sendAction({ action: "msg", payload });
+      msgInput.value = "";
+    }
+
+    window.sendSticker = function(label, src) {
+      const payload = { type: "sticker", label, src };
+      renderPayload(payload, "me");
+      sendAction({ action: "msg", payload });
+    };
+
+    stickerFile.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const payload = { type: "sticker", label: file.name, src: reader.result };
+        renderPayload(payload, "me");
+        sendAction({ action: "msg", payload });
+      };
+      reader.readAsDataURL(file);
+      stickerFile.value = "";
+    });
+
+    sendBtn.addEventListener("click", sendText);
+    msgInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendText();
+    });
+
+    const es = new EventSource("/events?id=" + encodeURIComponent(clientId));
+    es.onmessage = (ev) => {
+      try {
+        const data = JSON.parse(ev.data);
+        if (data.sys) return addSys(data.sys);
+        if (data.sender && data.sender !== clientId) renderPayload(data, "stranger");
+      } catch (_) {}
+    };
+  </script>
+</body>
+</html>
